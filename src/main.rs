@@ -1,13 +1,16 @@
 use std::env::args;
-use std::fs::FileType;
 
 mod flipper;
+mod print_bytes_to_utf8;
 
 use flipper::file::nfc::{NfcDevice};
 use flipper::file::{FlipperFile};
-use crate::flipper::file::FlipperFileType;
+use crate::flipper::file::{FlipperFileType, ParseError};
 use crate::flipper::file::nfc::DeviceType;
-use crate::flipper::file::nfc::mifare_classic::{MifareClassic};
+use crate::flipper::file::nfc::mifare_classic::{MifareClassic, MifareClassicFormat};
+use crate::flipper::file::nfc::mifare_classic::four_k::MifareClassicFourK;
+use crate::flipper::file::nfc::mifare_classic::one_k::MifareClassicOneK;
+use crate::print_bytes_to_utf8::print_bytes_to_utf8;
 
 fn main() {
     let args: Vec<String> = args().collect();
@@ -41,7 +44,21 @@ fn main() {
                                     Ok(mifare) => {
                                         println!("\n\nParsed Mifare Device:");
                                         println!(" format: {}", mifare.format);
-                                        println!(" {} blocks of size {} bytes", mifare.blocks.len(), mifare.blocks[0].len());
+
+                                        match mifare.format {
+                                            MifareClassicFormat::OneK => match MifareClassicOneK::from_mifare_classic(&mifare) {
+                                                Ok(one_k) => {
+                                                    println!("\n\nParsed Mifare Classic 1K");
+                                                }
+                                                Err(e) => {eprintln!("Failed to parse Mifare Classic 1K")}
+                                            }
+                                            MifareClassicFormat::FourK => match MifareClassicFourK::from_mifare_classic(&mifare) {
+                                                Ok(four_k) => {
+                                                    println!("\n\nParsed Mifare Classic 4K");
+                                                }
+                                                Err(e) => {eprintln!("Failed to parse Mifare Classic 4K")}
+                                            }
+                                        }
                                     }
                                     Err(e) => eprintln!("Failed to parse NFC device: {:?}", e)
                                 },

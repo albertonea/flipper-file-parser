@@ -1,9 +1,12 @@
 use std::fmt::Display;
+use std::ops::Index;
 use crate::flipper::file::{parse_byte_string, FlipperField, ParseError};
 use crate::flipper::file::nfc::{NfcDevice};
+use crate::flipper::file::nfc::mifare_classic::defs::Block;
 
 pub mod one_k;
 pub mod four_k;
+mod defs;
 
 pub enum MifareClassicFormat {
     OneK,
@@ -24,7 +27,7 @@ pub struct MifareClassic {
     pub(crate) sak: Vec<u8>,
     pub(crate) format: MifareClassicFormat,
     pub(crate) format_version: u32,
-    pub(crate) blocks: Vec<Vec<u8>>
+    pub(crate) blocks: Vec<Block>,
 }
 
 impl MifareClassic {
@@ -86,12 +89,13 @@ impl MifareClassic {
         Ok(format.value.parse::<u32>().unwrap())
     }
 
-    fn parse_blocks(fields: &Vec<FlipperField>) -> Result<Vec<Vec<u8>>, ParseError> {
+    fn parse_blocks(fields: &Vec<FlipperField>) -> Result<Vec<Block>, ParseError> {
         let fields_containing_blocks = &fields[4..];
-        let mut blocks: Vec<Vec<u8>> = Vec::new();
+        let mut blocks: Vec<Block> = Vec::new();
 
         for field in fields_containing_blocks {
-            blocks.push(parse_byte_string(&field.value)?)
+            let block: Block = parse_byte_string(&field.value)?.try_into()?;
+            blocks.push(block);
         }
 
         Ok(blocks)
